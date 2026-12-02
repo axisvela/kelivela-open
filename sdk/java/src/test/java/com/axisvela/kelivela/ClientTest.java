@@ -119,9 +119,10 @@ final class ClientTest {
             byte[] data = files.get(target);
             if (data == null) send(exchange, 404, "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"missing\"}}");
         return;
-            return send(exchange, 200, "{\"path\":\"" + target + "\",\"name\":\"" + target
+            send(exchange, 200, "{\"path\":\"" + target + "\",\"name\":\"" + target
                 + "\",\"size\":" + data.length + ",\"contentBase64\":\""
                 + Base64.getEncoder().encodeToString(data) + "\"}");
+            return;
         }
         if (path.endsWith("/entries")) {
             StringBuilder entries = new StringBuilder();
