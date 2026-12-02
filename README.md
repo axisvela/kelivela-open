@@ -9,9 +9,9 @@ consume this boundary without selecting or embedding a Sandbox provider.
 
 ## Status
 
-Bootstrap only. No contract, SDK, package, binary, example, or accepted license
-is published. The existence of this public repository does not imply that the
-service is available or that any language is supported.
+Bootstrap only. No contract, SDK, package, binary, or example is published.
+The repository is licensed under Apache-2.0. Its existence does not imply that
+the service is available or that any language is supported.
 
 ## Planned Contents
 
@@ -32,7 +32,7 @@ and enterprise deployment belong in the service repositories.
 | Repository | Scope | Current visibility |
 | --- | --- | --- |
 | [`kelivela-open`](https://github.com/axisvela/kelivela-open) | Contracts, SDKs, examples, conformance | Public |
-| [`kelivela`](https://github.com/axisvela/kelivela) | Base service and provider adapters | Private |
+| [`kelivela`](https://github.com/axisvela/kelivela) | Base service and provider adapters | Public |
 | [`kelivela-ee`](https://github.com/axisvela/kelivela-ee) | Enterprise extensions and internal design | Private |
 
 ## Boundaries
@@ -45,6 +45,6 @@ and enterprise deployment belong in the service repositories.
 
 ## License
 
-No license has been selected. Do not distribute packages or accept external
-contributions until the licensing model, third-party notices, and provenance are
-reviewed.
+Apache-2.0. See [LICENSE](LICENSE). This license covers this repository's
+original source; separately licensed binaries and third-party materials retain
+their notices.
