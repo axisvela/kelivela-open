@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Kelivela.Open</AssemblyName>
+    <RootNamespace>Kelivela</RootNamespace>
+    <PackageId>Kelivela.Open</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>AxisVela</Authors>
+    <Description>Client SDK for the KELIVELA sandbox protocol</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/axisvela/kelivela-open</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/axisvela/kelivela-open</RepositoryUrl>
+  </PropertyGroup>
+</Project>
