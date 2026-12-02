@@ -5,6 +5,10 @@
 - Add the first Go SDK for the draft sandbox protocol, with fake-server tests.
 - Add `conformance/run.py` and a cross-repository CI job that runs the six
   shared client scenarios against the reference Core service.
+- Add a Go SDK conformance runner over the same fixtures; keep the Python runner
+  for exact HTTP success-status and raw wire validation.
+- Add a `go doc` API snapshot check and a clean tagged-consumer build for the
+  public Go SDK surface.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.

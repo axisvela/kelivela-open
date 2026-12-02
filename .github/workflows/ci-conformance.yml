@@ -72,3 +72,9 @@ jobs:
             --base-url http://127.0.0.1:18080 \
             --actor alice=alice-token \
             --actor bob=bob-token
+          (
+            cd kelivela-open/conformance/go
+            go run . --base-url http://127.0.0.1:18080 \
+              --fixtures ../fixtures/client-scenarios.json \
+              --actor alice=alice-token,bob=bob-token
+          )

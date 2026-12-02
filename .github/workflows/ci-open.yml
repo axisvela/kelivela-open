@@ -48,3 +48,30 @@ jobs:
           go test ./... -count=1
           go vet ./...
           go build ./...
+          go doc -all . > "$RUNNER_TEMP/sdk-api.txt"
+          diff -u api.txt "$RUNNER_TEMP/sdk-api.txt"
+      - name: Verify clean SDK consumer
+        run: |
+          consumer="$RUNNER_TEMP/kelivela-sdk-consumer"
+          mkdir -p "$consumer"
+          cd "$consumer"
+          go mod init example.com/kelivela-consumer
+          go get github.com/axisvela/kelivela-open/sdk/go@v0.1.0
+          printf '%s\n' \
+            'package main' \
+            '' \
+            'import (' \
+            '  "net/http"' \
+            '  kelivela "github.com/axisvela/kelivela-open/sdk/go"' \
+            ')' \
+            '' \
+            'func main() {' \
+            '  _ = kelivela.New("https://example.invalid", "", &http.Client{})' \
+            '}' > main.go
+          go build ./...
+      - name: Test Go conformance runner
+        working-directory: conformance/go
+        run: |
+          go test ./... -count=1
+          go vet ./...
+          go build ./...

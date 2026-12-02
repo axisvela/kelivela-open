@@ -4,9 +4,10 @@ Guidance for coding agents working in KELIVELA Open.
 
 ## Status
 
-Bootstrap only. A draft contract, conformance runner, and source Go SDK exist.
-No packaged SDK, binary, or supported language is published. Do not invent other
-language build commands before their artifacts exist.
+Bootstrap only. A draft contract, Python wire runner, Go SDK runner, and the
+tagged `sdk/go/v0.1.0` Go module exist. No binary or additional supported
+language SDK is published. Do not invent other language build commands before
+their artifacts exist.
 
 ## Repository Rules
 
@@ -30,8 +31,26 @@ Run `python -m unittest discover -s scripts -p "test_*.py" -v` and
 `python scripts/check_contract.py`. These check standard OpenAPI, JSON Schema,
 project safety rules, scenario bindings, and payload vectors.
 `conformance/run.py` uses a running compatible service; it runs in
-`ci-conformance` against the reference Core service. Add isolated
-package-consumer checks with each artifact.
+`ci-conformance` against the reference Core service. The Go SDK runner uses the
+same fixtures:
+
+```bash
+cd sdk/go
+go test ./... -count=1
+go vet ./...
+go build ./...
+go doc -all . | diff -u api.txt -
+
+cd conformance/go
+go test ./... -count=1
+go vet ./...
+go build ./...
+go run . --base-url http://127.0.0.1:18080 \
+  --fixtures ../fixtures/client-scenarios.json \
+  --actor alice=alice-token,bob=bob-token
+```
+
+Add isolated package-consumer checks with each artifact.
 
 ## Git Identity
 
