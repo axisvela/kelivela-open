@@ -11,6 +11,8 @@
   public Go SDK surface.
 - Add the standard-library Python SDK with fake-server tests and packaged-wheel
   smoke coverage.
+- Add the TypeScript SDK with Node HTTP-server tests and packaged-consumer
+  coverage.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.
