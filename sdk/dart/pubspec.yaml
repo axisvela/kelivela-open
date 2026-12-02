@@ -1,0 +1,8 @@
+name: kelivela_open
+description: Dart client SDK for the KELIVELA sandbox protocol.
+version: 0.1.0
+homepage: https://github.com/axisvela/kelivela-open
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dev_dependencies:
+  test: ^1.25.0
