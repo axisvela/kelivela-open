@@ -1,0 +1,17 @@
+{
+  "name": "axisvela/kelivela-open",
+  "description": "PHP client SDK for the KELIVELA sandbox protocol",
+  "type": "library",
+  "license": "Apache-2.0",
+  "version": "0.1.0",
+  "require": {
+    "php": ">=8.2",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Kelivela\\": "src/"
+    }
+  }
+}

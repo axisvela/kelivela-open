@@ -17,6 +17,7 @@
   tests.
 - Add the .NET 8 C# SDK with a fake-handler self-test.
 - Add the Dart SDK with an HTTP-server self-test.
+- Add the PHP SDK with an injectable transport and self-test.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.
