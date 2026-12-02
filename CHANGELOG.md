@@ -9,6 +9,8 @@
   for exact HTTP success-status and raw wire validation.
 - Add a `go doc` API snapshot check and a clean tagged-consumer build for the
   public Go SDK surface.
+- Add the standard-library Python SDK with fake-server tests and packaged-wheel
+  smoke coverage.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.

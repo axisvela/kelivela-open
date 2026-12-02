@@ -4,10 +4,11 @@ Guidance for coding agents working in KELIVELA Open.
 
 ## Status
 
-Bootstrap only. A draft contract, Python wire runner, Go SDK runner, and the
-tagged `sdk/go/v0.1.0` Go module exist. No binary or additional supported
-language SDK is published. Do not invent other language build commands before
-their artifacts exist.
+Bootstrap only. A draft contract, Python wire runner, Go SDK runner, the tagged
+`sdk/go/v0.1.0` Go module, and a source Python SDK exist. PRAXO-CORE is the named
+consumer for the Python SDK. No binary or additional supported language SDK is
+published. Do not invent other language build commands before their artifacts
+exist.
 
 ## Repository Rules
 
@@ -40,6 +41,10 @@ go test ./... -count=1
 go vet ./...
 go build ./...
 go doc -all . | diff -u api.txt -
+
+cd sdk/python
+python -m unittest discover -s tests -v
+python -m build --wheel --sdist
 
 cd conformance/go
 go test ./... -count=1

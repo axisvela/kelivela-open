@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kelivela-open"
+version = "0.1.0"
+description = "Python client SDK for the KELIVELA sandbox protocol"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "AxisVela" }]
+keywords = ["kelivela", "sandbox", "remote-execution", "sdk"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/axisvela/kelivela-open"
+Source = "https://github.com/axisvela/kelivela-open/tree/main/sdk/python"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["kelivela*"]
