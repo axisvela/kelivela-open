@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Resolve the draft review: identity-scoped idempotency with target binding,
+  immutable templates and mandatory controls, asynchronous lifecycle, stop
+  evidence, bounded file/output semantics, and explicit HTTP errors.
+- Define scenario resource aliases, bounded waits, cleanup, and schema vectors;
+  validate them with standard OpenAPI/JSON Schema tools and negative tests.
+- Replace the earlier draft shapes without claiming published SDK compatibility.
+  Protocol version is plain `0.1.0`; draft status is separate metadata.
 - Add the draft `/sandbox/v1` OpenAPI contract and six shared client scenarios.
 - Add a contract checker and its unit tests; no runner, SDK, or service is
   certified by these fixtures.

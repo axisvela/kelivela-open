@@ -1,55 +1,93 @@
 {
-  "protocolVersion": "0.1.0-draft",
+  "protocolVersion": "0.1.0",
+  "actors": ["alice", "bob"],
   "scenarios": [
     {
-      "id": "sandbox-files-round-trip",
+      "id": "sandbox-files-round-trip", "actor": "alice",
       "steps": [
-        {"op": "createSandbox", "capabilities": ["files.read", "files.write"], "expect": "ready"},
-        {"op": "writeFile", "path": "note.txt", "contentBase64": "aGVsbG8=", "expect": "ok"},
-        {"op": "readFile", "path": "note.txt", "contentBase64": "aGVsbG8=", "expect": "ok"},
-        {"op": "listEntries", "path": "", "paths": ["note.txt"], "expect": "ok"},
-        {"op": "deleteFile", "path": "note.txt", "expect": "ok"},
-        {"op": "readFile", "path": "note.txt", "expectError": "NOT_FOUND"}
+        {"op": "createSandbox", "key": "create", "saveAs": "box", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["files.read", "files.write"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "waitSandbox", "sandbox": "box", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "writeFile", "sandbox": "box", "path": "note.txt", "request": {"contentBase64": "aGVsbG8="}, "expect": {"statuses": [200]}},
+        {"op": "readFile", "sandbox": "box", "path": "note.txt", "expect": {"statuses": [200], "contentBase64": "aGVsbG8="}},
+        {"op": "listEntries", "sandbox": "box", "path": "", "expect": {"statuses": [200], "paths": ["note.txt"]}},
+        {"op": "deleteFile", "sandbox": "box", "path": "note.txt", "expect": {"statuses": [204]}},
+        {"op": "readFile", "sandbox": "box", "path": "note.txt", "expect": {"statuses": [404], "errorCode": "NOT_FOUND"}}
+      ],
+      "finally": [
+        {"op": "closeSandbox", "sandbox": "box", "key": "close", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "box", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}}
       ]
     },
     {
-      "id": "sandbox-command-run",
+      "id": "sandbox-command-run", "actor": "alice",
       "steps": [
-        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
-        {"op": "submitOperation", "argv": ["echo", "ok"], "expect": "accepted"},
-        {"op": "getOperation", "expectState": "succeeded", "exitCode": 0}
+        {"op": "createSandbox", "key": "create", "saveAs": "box", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["commands.execute"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "waitSandbox", "sandbox": "box", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "submitOperation", "sandbox": "box", "key": "command", "saveAs": "run", "request": {"kind": "command", "argv": ["echo", ""]}, "expect": {"statuses": [202]}},
+        {"op": "waitOperation", "operation": "run", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "succeeded", "exitCode": 0}}
+      ],
+      "finally": [
+        {"op": "closeSandbox", "sandbox": "box", "key": "close", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "box", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}}
       ]
     },
     {
-      "id": "idempotent-command-replay",
+      "id": "idempotent-command-replay", "actor": "alice",
       "steps": [
-        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
-        {"op": "submitOperation", "key": "same-command", "argv": ["echo", "one"], "expect": "accepted"},
-        {"op": "submitOperation", "key": "same-command", "argv": ["echo", "one"], "expect": "sameOperationId"}
+        {"op": "createSandbox", "key": "create", "saveAs": "box", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["commands.execute"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "waitSandbox", "sandbox": "box", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "submitOperation", "sandbox": "box", "key": "same-command", "saveAs": "run", "request": {"kind": "command", "argv": ["echo", "one"]}, "expect": {"statuses": [202]}},
+        {"op": "submitOperation", "sandbox": "box", "key": "same-command", "request": {"kind": "command", "argv": ["echo", "one"]}, "expect": {"statuses": [202], "sameAs": "run"}},
+        {"op": "submitOperation", "sandbox": "box", "key": "same-command", "request": {"kind": "command", "argv": ["echo", "different"]}, "expect": {"statuses": [409], "errorCode": "CONFLICT"}},
+        {"op": "waitOperation", "operation": "run", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "succeeded", "exitCode": 0}}
+      ],
+      "finally": [
+        {"op": "closeSandbox", "sandbox": "box", "key": "close", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "box", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}}
       ]
     },
     {
-      "id": "cross-sandbox-idempotency-conflict",
+      "id": "cross-sandbox-idempotency-conflict", "actor": "alice",
       "steps": [
-        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
-        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
-        {"op": "submitOperation", "target": "first", "key": "shared-key", "argv": ["echo", "one"], "expect": "accepted"},
-        {"op": "submitOperation", "target": "second", "key": "shared-key", "argv": ["echo", "one"], "expectError": "CONFLICT"}
+        {"op": "createSandbox", "key": "create-first", "saveAs": "first", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["commands.execute"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "createSandbox", "key": "create-second", "saveAs": "second", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["commands.execute"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "waitSandbox", "sandbox": "first", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "waitSandbox", "sandbox": "second", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "submitOperation", "sandbox": "first", "key": "shared-key", "saveAs": "run", "request": {"kind": "command", "argv": ["echo", "one"]}, "expect": {"statuses": [202]}},
+        {"op": "submitOperation", "sandbox": "second", "key": "shared-key", "request": {"kind": "command", "argv": ["echo", "one"]}, "expect": {"statuses": [409], "errorCode": "CONFLICT"}},
+        {"op": "waitOperation", "operation": "run", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "succeeded", "exitCode": 0}}
+      ],
+      "finally": [
+        {"op": "closeSandbox", "sandbox": "first", "key": "close-first", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "first", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}},
+        {"op": "closeSandbox", "sandbox": "second", "key": "close-second", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "second", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}}
       ]
     },
     {
-      "id": "missing-execute-capability",
+      "id": "missing-execute-capability", "actor": "alice",
       "steps": [
-        {"op": "createSandbox", "capabilities": ["files.read"], "expect": "ready"},
-        {"op": "submitOperation", "argv": ["echo", "denied"], "expectError": "PERMISSION_DENIED"}
+        {"op": "createSandbox", "key": "create", "saveAs": "box", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["files.read"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "waitSandbox", "sandbox": "box", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "submitOperation", "sandbox": "box", "key": "denied", "request": {"kind": "command", "argv": ["echo", "denied"]}, "expect": {"statuses": [403], "errorCode": "PERMISSION_DENIED"}}
+      ],
+      "finally": [
+        {"op": "closeSandbox", "sandbox": "box", "key": "close", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "box", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}}
       ]
     },
     {
-      "id": "path-escape-rejected",
+      "id": "path-escape-rejected", "actor": "alice",
       "steps": [
-        {"op": "createSandbox", "capabilities": ["files.read", "files.write"], "expect": "ready"},
-        {"op": "writeFile", "path": "../escape", "contentBase64": "eA==", "expectError": "INVALID_ARGUMENT"},
-        {"op": "readFile", "path": "/absolute", "expectError": "INVALID_ARGUMENT"}
+        {"op": "createSandbox", "key": "create", "saveAs": "box", "request": {"templateId": "reference", "templateVersion": "1", "ttlSeconds": 60, "capabilities": ["files.read", "files.write"], "requirements": {"network": "deny", "isolation": "none"}}, "expect": {"statuses": [202], "state": "creating"}},
+        {"op": "waitSandbox", "sandbox": "box", "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "ready"}},
+        {"op": "writeFile", "sandbox": "box", "path": "../escape", "request": {"contentBase64": "eA=="}, "expect": {"statuses": [400], "errorCode": "INVALID_ARGUMENT"}},
+        {"op": "readFile", "sandbox": "box", "path": "/absolute", "expect": {"statuses": [400], "errorCode": "INVALID_ARGUMENT"}},
+        {"op": "getSandbox", "sandbox": "box", "actor": "bob", "expect": {"statuses": [404], "errorCode": "NOT_FOUND"}}
+      ],
+      "finally": [
+        {"op": "closeSandbox", "sandbox": "box", "key": "close", "ifBound": true, "expect": {"statuses": [200, 202]}},
+        {"op": "waitSandbox", "sandbox": "box", "ifBound": true, "wait": {"timeoutMs": 5000, "pollIntervalMs": 50}, "expect": {"statuses": [200], "state": "closed"}}
       ]
     }
   ]

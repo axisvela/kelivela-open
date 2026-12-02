@@ -1,6 +1,7 @@
 # Conformance
 
-Status: draft fixtures, 2026-12-02. There is no runner or certified service.
+Status: draft fixtures, 2026-12-02. The format is specified and statically
+validated; there is no network runner or certified service.
 
 `fixtures/client-scenarios.json` describes provider-neutral behavior that any
 client and compatible service must agree on. It is intentionally small and does
@@ -20,3 +21,35 @@ behavior.
 Fault scenarios that require process crashes, network loss, provider failures,
 or durable re-open are not represented as client-only scenarios. They belong in
 the service test suite and must record the actual backend and environment.
+
+## Execution Format
+
+`scenario.schema.json` defines the format. The runner supplies credentials for
+actor aliases; fixtures contain no tokens or identity authority. Each run must
+use an isolated identity/key namespace: prefix keys with a fresh run/scenario ID,
+but preserve intentionally repeated keys within that scenario. The `reference@1`
+template is test-only and explicitly requests no isolation guarantee.
+
+createSandbox and submitOperation may save the response id with saveAs.
+sandbox/operation reference only earlier aliases of the correct resource type.
+expect.sameAs compares the returned id with an earlier alias, not a whole mutable
+snapshot. A response must validate against its OpenAPI response schema as well
+as the expected status, error code and optional fields.
+
+waitSandbox/waitOperation repeat the corresponding GET until expect.state is
+observed. Respect timeoutMs and pollIntervalMs; do not resubmit a mutation while
+waiting. Unexpected terminal states or deadline expiry fail the scenario. A
+local wait failure is not a remote cancellation or stop confirmation.
+
+Always attempt every finally step, even after a failure. ifBound skips only an
+alias never successfully allocated, not a real cleanup error. Preserve any id
+from an ambiguous error for reconciliation, and bind a declared saveAs to the
+allocated resource ID from that error when available. Record cleanup failures alongside
+the original failure; report residual resource IDs without secrets. Do not hide
+unknown operations or force-close them just to make the test green.
+
+Negative requests deliberately violate a request schema; the checker verifies
+they are invalid and expect INVALID_ARGUMENT. This never permits a positive
+request to omit required fields. A capability/authorization error is not schema
+invalidity. HTTP rejection alone is not zero-effect proof; controlled-provider
+effect counters and crash/stop tests remain service-side acceptance requirements.

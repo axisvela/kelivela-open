@@ -15,6 +15,20 @@ package, binary, or example is available. The repository is licensed under
 Apache-2.0. Its existence does not imply that the service is available or that
 any language is supported.
 
+## Contract Review
+
+- [Draft contract](contracts/README.md)
+- [Behavior and safety semantics](contracts/semantics.md)
+- [Scenario format and cleanup rules](conformance/README.md)
+
+```sh
+python -m pip install -r scripts/requirements-validation.txt
+python -m unittest discover -s scripts -p "test_*.py" -v
+python scripts/check_contract.py
+```
+
+These are static checks, not a network conformance runner or backend acceptance.
+
 ## Planned Contents
 
 ```text

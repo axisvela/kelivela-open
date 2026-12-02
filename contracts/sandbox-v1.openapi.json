@@ -2,38 +2,30 @@
   "openapi": "3.1.0",
   "info": {
     "title": "KELIVELA Sandbox API",
-    "version": "0.1.0-draft",
-    "description": "Draft provider-neutral remote sandbox lifecycle and execution contract. Not a published stable API."
+    "version": "0.1.0",
+    "description": "Draft, not a stable API. See contracts/semantics.md for normative safety and retry rules."
   },
-  "servers": [
-    {"url": "https://sandbox.example.com", "description": "Placeholder; deployment selects the real endpoint."}
-  ],
+  "x-contract-status": "draft",
   "security": [{"bearerAuth": []}],
   "paths": {
     "/sandbox/v1/info": {
       "get": {
-        "operationId": "getInfo",
-        "summary": "Return protocol version and service capabilities.",
-        "security": [],
+        "operationId": "getInfo", "security": [],
         "responses": {
-          "200": {"description": "Service information.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Info"}}}}
+          "200": {"description": "Implemented features, not caller authorization or backend guarantees.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Info"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
     "/sandbox/v1/sandboxes": {
       "post": {
         "operationId": "createSandbox",
-        "summary": "Create a sandbox from an approved template.",
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateSandboxRequest"}}}},
         "responses": {
-          "201": {"description": "Created or idempotently replayed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
-          "400": {"$ref": "#/components/responses/Error"},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "409": {"$ref": "#/components/responses/Error"},
-          "422": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "202": {"description": "Creation durably accepted; state is creating. Poll Location. TTL starts at first ready, not admission.", "headers": {"Location": {"required": true, "schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreatingSandbox"}}}},
+          "200": {"description": "Authorized idempotent replay of the existing resource in its current state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -41,13 +33,9 @@
       "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
       "get": {
         "operationId": "getSandbox",
-        "summary": "Return sandbox state and limits.",
         "responses": {
-          "200": {"description": "Sandbox state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "Current resource state, including unresolved creation or cleanup.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -55,14 +43,10 @@
       "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
       "post": {
         "operationId": "attachSandbox",
-        "summary": "Bind the authenticated caller to an existing sandbox.",
+        "description": "Ready-resource access check only. No new grant, lease, session, or destroy permission is created. Non-ready resources return CONFLICT.",
         "responses": {
-          "200": {"description": "Sandbox state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "409": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "Existing ready sandbox authorized for this caller.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReadySandbox"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -70,15 +54,12 @@
       "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
       "post": {
         "operationId": "closeSandbox",
-        "summary": "Request destruction of a sandbox.",
+        "description": "Request destruction, not detach. Reject unresolved operations with CONFLICT. No public force option in this draft.",
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "responses": {
-          "200": {"description": "Sandbox state after the operation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "409": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "202": {"description": "Closing or cleanup_unknown; destruction is not confirmed. Poll Location.", "headers": {"Location": {"required": true, "schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ClosingSandbox"}}}},
+          "200": {"description": "Confirmed closed, including authorized replay.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ClosedSandbox"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -86,43 +67,26 @@
       "parameters": [{"$ref": "#/components/parameters/SandboxId"}, {"$ref": "#/components/parameters/FilePath"}],
       "get": {
         "operationId": "readFile",
-        "summary": "Read a file by POSIX-relative path.",
         "responses": {
-          "200": {"description": "File content.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FileContent"}}}},
-          "400": {"$ref": "#/components/responses/Error"},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "413": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "Bounded file content; version is optional unless versioned-write capability is granted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FileContent"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       },
       "put": {
         "operationId": "writeFile",
-        "summary": "Write a file by POSIX-relative path.",
+        "description": "Whole-file replacement. expectedVersion requires files.versioned_write and atomic compare-and-replace. Unsupported conditions fail before mutation. Do not blindly retry ambiguous writes.",
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WriteFileRequest"}}}},
         "responses": {
-          "200": {"description": "File entry after write.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FileEntry"}}}},
-          "400": {"$ref": "#/components/responses/Error"},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "409": {"$ref": "#/components/responses/Error"},
-          "413": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "File entry after confirmed write.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FileEntry"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       },
       "delete": {
         "operationId": "deleteFile",
-        "summary": "Delete a file or directory.",
-        "parameters": [{"name": "recursive", "in": "query", "required": false, "schema": {"type": "boolean", "default": false}}],
+        "parameters": [{"name": "recursive", "in": "query", "schema": {"type": "boolean", "default": false}}],
         "responses": {
-          "204": {"description": "Deleted."},
-          "400": {"$ref": "#/components/responses/Error"},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "204": {"description": "Confirmed deleted. Already absent returns NOT_FOUND. Ambiguous deletes must not be blindly retried."},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -130,15 +94,10 @@
       "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
       "get": {
         "operationId": "listEntries",
-        "summary": "List direct children of a POSIX-relative directory.",
-        "parameters": [{"name": "path", "in": "query", "required": false, "schema": {"type": "string", "default": ""}}],
+        "parameters": [{"name": "path", "in": "query", "schema": {"$ref": "#/components/schemas/DirectoryPath"}}],
         "responses": {
-          "200": {"description": "Directory entries.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ListEntriesResponse"}}}},
-          "400": {"$ref": "#/components/responses/Error"},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "Sorted direct children, at most 1000. Larger directories return RESOURCE_EXHAUSTED, never a silently truncated listing.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ListEntriesResponse"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -146,19 +105,12 @@
       "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
       "post": {
         "operationId": "submitOperation",
-        "summary": "Submit a command operation.",
+        "description": "Persist intent and operation together before acknowledging. Requires commands.execute. Replay is re-authorized and returns the original operation in its current state.",
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubmitOperationRequest"}}}},
         "responses": {
-          "202": {"description": "Accepted or idempotently replayed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
-          "400": {"$ref": "#/components/responses/Error"},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "409": {"$ref": "#/components/responses/Error"},
-          "422": {"$ref": "#/components/responses/Error"},
-          "429": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "202": {"description": "Durably accepted or replayed. Poll Location; acceptance is not execution completion.", "headers": {"Location": {"required": true, "schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -166,13 +118,9 @@
       "parameters": [{"$ref": "#/components/parameters/OperationId"}],
       "get": {
         "operationId": "getOperation",
-        "summary": "Return operation state and available result.",
         "responses": {
-          "200": {"description": "Operation state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "Current state, evidence and bounded result.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -180,176 +128,130 @@
       "parameters": [{"$ref": "#/components/parameters/OperationId"}],
       "post": {
         "operationId": "cancelOperation",
-        "summary": "Request cancellation; does not itself prove the command stopped.",
+        "description": "Requires operations.cancel and current resource authorization. Request acceptance is not stop confirmation. Natural completion evidence may win the race.",
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "responses": {
-          "200": {"description": "Operation state after the request.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
-          "401": {"$ref": "#/components/responses/Error"},
-          "403": {"$ref": "#/components/responses/Error"},
-          "404": {"$ref": "#/components/responses/Error"},
-          "409": {"$ref": "#/components/responses/Error"},
-          "503": {"$ref": "#/components/responses/Error"}
+          "200": {"description": "Current operation; cancel_requested and outcome_unknown do not confirm stop.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
         }
       }
     }
   },
   "components": {
-    "securitySchemes": {
-      "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "opaque"}
-    },
+    "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "opaque"}},
     "parameters": {
       "IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 256}},
-      "SandboxId": {"name": "sandboxId", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"}},
-      "OperationId": {"name": "operationId", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"}},
-      "FilePath": {"name": "path", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 4096}}
+      "SandboxId": {"name": "sandboxId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ResourceId"}},
+      "OperationId": {"name": "operationId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ResourceId"}},
+      "FilePath": {"name": "path", "in": "query", "required": true, "schema": {"$ref": "#/components/schemas/RelativePath"}}
     },
     "responses": {
-      "Error": {"description": "Structured error.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+      "Error": {"description": "See semantics.md for the exhaustive HTTP/code mapping. No internal credentials or paths in messages.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
     },
     "schemas": {
+      "ResourceId": {"type": "string", "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]{1,128}$"},
+      "RelativePath": {"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*\\u0000)(?!.*(?:^|/)\\.\\.(?:/|$))(?![./]*$).+$"},
+      "DirectoryPath": {"anyOf": [{"const": ""}, {"$ref": "#/components/schemas/RelativePath"}], "default": ""},
       "Info": {
-        "type": "object",
-        "required": ["protocolVersion", "capabilities"],
-        "properties": {
-          "protocolVersion": {"type": "string"},
-          "capabilities": {"type": "array", "items": {"$ref": "#/components/schemas/Capability"}}
-        }
+        "type": "object", "required": ["protocolVersion", "capabilities"], "additionalProperties": false,
+        "properties": {"protocolVersion": {"const": "0.1.0"}, "capabilities": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/Capability"}}}
       },
-      "Capability": {
-        "type": "string",
-        "enum": ["session.create", "session.attach", "session.close", "operations.get", "operations.cancel", "files.read", "files.write", "commands.execute"]
-      },
-      "CapabilityClaim": {
-        "type": "string",
-        "enum": ["session.create", "session.attach", "session.close", "operations.get", "operations.cancel", "files.read", "files.write", "commands.execute"]
+      "Capability": {"type": "string", "enum": ["sandbox.create", "sandbox.attach", "sandbox.close", "operations.get", "operations.cancel", "files.read", "files.write", "files.versioned_write", "commands.execute"]},
+      "SandboxCapability": {"type": "string", "enum": ["files.read", "files.write", "files.versioned_write", "commands.execute", "operations.cancel"]},
+      "Controls": {
+        "type": "object", "required": ["network", "isolation"], "additionalProperties": false,
+        "properties": {"network": {"enum": ["deny", "allow"]}, "isolation": {"enum": ["none", "process", "container", "vm"]}}
       },
       "CreateSandboxRequest": {
-        "type": "object",
-        "required": ["templateId", "ttlSeconds", "capabilities"],
-        "additionalProperties": false,
+        "type": "object", "required": ["templateId", "templateVersion", "ttlSeconds", "capabilities", "requirements"], "additionalProperties": false,
         "properties": {
           "templateId": {"type": "string", "minLength": 1, "maxLength": 256},
+          "templateVersion": {"type": "string", "minLength": 1, "maxLength": 128, "not": {"enum": ["latest", "default"]}},
           "ttlSeconds": {"type": "integer", "minimum": 1, "maximum": 86400},
-          "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/components/schemas/CapabilityClaim"}}
+          "requirements": {"$ref": "#/components/schemas/Controls"},
+          "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/components/schemas/SandboxCapability"}}
         }
       },
       "SandboxState": {"type": "string", "enum": ["creating", "ready", "closing", "closed", "expired", "failed", "cleanup_unknown"]},
       "Sandbox": {
-        "type": "object",
-        "required": ["id", "state", "createdAt", "expiresAt", "capabilities", "limits"],
-        "additionalProperties": false,
+        "type": "object", "required": ["id", "state", "revision", "templateId", "templateVersion", "createdAt", "capabilities", "limits"], "additionalProperties": false,
         "properties": {
-          "id": {"type": "string"},
-          "state": {"$ref": "#/components/schemas/SandboxState"},
-          "createdAt": {"type": "string", "format": "date-time"},
-          "expiresAt": {"type": "string", "format": "date-time"},
-          "capabilities": {"type": "array", "items": {"$ref": "#/components/schemas/Capability"}},
-          "limits": {"$ref": "#/components/schemas/Limits"},
-          "cleanupUnknown": {"type": "boolean", "default": false}
-        }
+          "id": {"$ref": "#/components/schemas/ResourceId"}, "state": {"$ref": "#/components/schemas/SandboxState"},
+          "revision": {"type": "integer", "minimum": 1},
+          "templateId": {"type": "string", "minLength": 1}, "templateVersion": {"type": "string", "minLength": 1},
+          "createdAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"},
+          "closedAt": {"type": "string", "format": "date-time"},
+          "capabilities": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/SandboxCapability"}},
+          "limits": {"$ref": "#/components/schemas/Limits"}, "controls": {"$ref": "#/components/schemas/Controls"},
+          "error": {"$ref": "#/components/schemas/Error"}
+        },
+        "allOf": [
+          {"if": {"properties": {"state": {"const": "ready"}}}, "then": {"required": ["expiresAt", "controls"]}},
+          {"if": {"properties": {"state": {"const": "closed"}}}, "then": {"required": ["closedAt"]}, "else": {"not": {"required": ["closedAt"]}}},
+          {"if": {"properties": {"state": {"const": "cleanup_unknown"}}}, "then": {"required": ["error"], "properties": {"error": {"properties": {"code": {"const": "OUTCOME_UNKNOWN"}}}}}}
+        ]
       },
+      "CreatingSandbox": {"allOf": [{"$ref": "#/components/schemas/Sandbox"}, {"properties": {"state": {"const": "creating"}}}]},
+      "ReadySandbox": {"allOf": [{"$ref": "#/components/schemas/Sandbox"}, {"properties": {"state": {"const": "ready"}}}]},
+      "ClosingSandbox": {"allOf": [{"$ref": "#/components/schemas/Sandbox"}, {"properties": {"state": {"enum": ["closing", "cleanup_unknown"]}}}]},
+      "ClosedSandbox": {"allOf": [{"$ref": "#/components/schemas/Sandbox"}, {"properties": {"state": {"const": "closed"}}}]},
       "Limits": {
-        "type": "object",
-        "required": ["maxFileBytes", "maxOutputBytes", "commandTimeoutMs"],
-        "additionalProperties": false,
-        "properties": {
-          "maxFileBytes": {"type": "integer", "minimum": 1},
-          "maxOutputBytes": {"type": "integer", "minimum": 1},
-          "commandTimeoutMs": {"type": "integer", "minimum": 1}
-        }
+        "type": "object", "required": ["maxFileBytes", "maxOutputBytes", "commandTimeoutMs"], "additionalProperties": false,
+        "properties": {"maxFileBytes": {"type": "integer", "minimum": 1, "maximum": 4194304}, "maxOutputBytes": {"type": "integer", "minimum": 1, "maximum": 1048576}, "commandTimeoutMs": {"type": "integer", "minimum": 1, "maximum": 3600000}}
       },
       "FileEntry": {
-        "type": "object",
-        "required": ["path", "name", "isDir", "size"],
-        "additionalProperties": false,
-        "properties": {
-          "path": {"type": "string"},
-          "name": {"type": "string"},
-          "isDir": {"type": "boolean"},
-          "size": {"type": "integer", "minimum": 0},
-          "version": {"type": "string"}
-        }
+        "type": "object", "required": ["path", "name", "isDir", "size"], "additionalProperties": false,
+        "properties": {"path": {"$ref": "#/components/schemas/RelativePath"}, "name": {"type": "string", "minLength": 1}, "isDir": {"type": "boolean"}, "size": {"type": "integer", "minimum": 0}, "version": {"type": "string", "minLength": 1}}
       },
       "FileContent": {
-        "type": "object",
-        "required": ["path", "name", "size", "version", "contentBase64"],
-        "additionalProperties": false,
-        "properties": {
-          "path": {"type": "string"},
-          "name": {"type": "string"},
-          "size": {"type": "integer", "minimum": 0},
-          "version": {"type": "string"},
-          "contentBase64": {"type": "string", "contentEncoding": "base64"}
-        }
+        "type": "object", "required": ["path", "name", "size", "contentBase64"], "additionalProperties": false,
+        "properties": {"path": {"$ref": "#/components/schemas/RelativePath"}, "name": {"type": "string", "minLength": 1}, "size": {"type": "integer", "minimum": 0, "maximum": 4194304}, "version": {"type": "string", "minLength": 1}, "contentBase64": {"type": "string", "maxLength": 5592408, "contentEncoding": "base64"}}
       },
       "WriteFileRequest": {
-        "type": "object",
-        "required": ["contentBase64"],
-        "additionalProperties": false,
-        "properties": {
-          "contentBase64": {"type": "string", "contentEncoding": "base64"},
-          "expectedVersion": {"type": "string"}
-        }
+        "type": "object", "required": ["contentBase64"], "additionalProperties": false,
+        "properties": {"contentBase64": {"type": "string", "maxLength": 5592408, "contentEncoding": "base64"}, "expectedVersion": {"type": "string", "minLength": 1}}
       },
       "ListEntriesResponse": {
-        "type": "object",
-        "required": ["entries"],
-        "additionalProperties": false,
-        "properties": {"entries": {"type": "array", "items": {"$ref": "#/components/schemas/FileEntry"}}}
+        "type": "object", "required": ["entries"], "additionalProperties": false,
+        "properties": {"entries": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/components/schemas/FileEntry"}}}
       },
       "OperationState": {"type": "string", "enum": ["queued", "running", "cancel_requested", "succeeded", "failed", "canceled", "outcome_unknown"]},
       "SubmitOperationRequest": {
-        "type": "object",
-        "required": ["kind", "argv"],
-        "additionalProperties": false,
+        "type": "object", "required": ["kind", "argv"], "additionalProperties": false,
         "properties": {
-          "kind": {"type": "string", "enum": ["command"]},
-          "argv": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"type": "string", "minLength": 1, "maxLength": 4096}},
-          "dir": {"type": "string", "maxLength": 4096},
-          "timeoutMs": {"type": "integer", "minimum": 1},
-          "maxOutputBytes": {"type": "integer", "minimum": 1}
+          "kind": {"const": "command"},
+          "argv": {"type": "array", "minItems": 1, "maxItems": 128, "prefixItems": [{"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^[^\\u0000]*$"}], "items": {"type": "string", "maxLength": 4096, "pattern": "^[^\\u0000]*$"}},
+          "dir": {"$ref": "#/components/schemas/DirectoryPath"},
+          "timeoutMs": {"type": "integer", "minimum": 1, "maximum": 3600000},
+          "maxOutputBytes": {"type": "integer", "minimum": 1, "maximum": 1048576}
         }
       },
       "Operation": {
-        "type": "object",
-        "required": ["id", "sandboxId", "kind", "state", "revision", "createdAt", "updatedAt"],
-        "additionalProperties": false,
+        "type": "object", "required": ["id", "sandboxId", "kind", "state", "revision", "createdAt", "updatedAt"], "additionalProperties": false,
         "properties": {
-          "id": {"type": "string"},
-          "sandboxId": {"type": "string"},
-          "kind": {"type": "string"},
-          "state": {"$ref": "#/components/schemas/OperationState"},
-          "revision": {"type": "integer", "minimum": 1},
-          "exitCode": {"type": "integer"},
-          "stdout": {"type": "string", "maxLength": 1048576},
-          "stderr": {"type": "string", "maxLength": 1048576},
-          "truncated": {"type": "boolean", "default": false},
-          "error": {"$ref": "#/components/schemas/Error"},
-          "createdAt": {"type": "string", "format": "date-time"},
-          "updatedAt": {"type": "string", "format": "date-time"}
-        }
+          "id": {"$ref": "#/components/schemas/ResourceId"}, "sandboxId": {"$ref": "#/components/schemas/ResourceId"}, "kind": {"const": "command"},
+          "state": {"$ref": "#/components/schemas/OperationState"}, "revision": {"type": "integer", "minimum": 1},
+          "stopEvidence": {"enum": ["not_started", "process_exit", "provider_confirmed", "sandbox_destroyed"]},
+          "exitCode": {"type": "integer"}, "stdout": {"type": "string", "maxLength": 1048576}, "stderr": {"type": "string", "maxLength": 1048576},
+          "truncated": {"type": "boolean", "default": false}, "error": {"$ref": "#/components/schemas/Error"},
+          "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}
+        },
+        "allOf": [
+          {"if": {"properties": {"state": {"enum": ["queued", "running", "cancel_requested", "outcome_unknown"]}}}, "then": {"not": {"anyOf": [{"required": ["exitCode"]}, {"required": ["stopEvidence"]}]}}},
+          {"if": {"properties": {"state": {"const": "queued"}}}, "then": {"not": {"required": ["error"]}}},
+          {"if": {"properties": {"state": {"const": "succeeded"}}}, "then": {"required": ["exitCode", "stopEvidence"], "properties": {"exitCode": {"const": 0}, "stopEvidence": {"const": "process_exit"}}, "not": {"required": ["error"]}}},
+          {"if": {"properties": {"state": {"const": "failed"}}}, "then": {"required": ["error", "stopEvidence"], "properties": {"exitCode": {"not": {"const": 0}}, "error": {"properties": {"code": {"not": {"const": "OUTCOME_UNKNOWN"}}}}}}},
+          {"if": {"properties": {"state": {"const": "canceled"}}}, "then": {"required": ["stopEvidence"], "properties": {"stopEvidence": {"enum": ["not_started", "provider_confirmed", "sandbox_destroyed"]}}, "not": {"anyOf": [{"required": ["exitCode"]}, {"required": ["error"]}]}}},
+          {"if": {"required": ["exitCode"]}, "then": {"properties": {"stopEvidence": {"const": "process_exit"}}}},
+          {"if": {"properties": {"state": {"const": "outcome_unknown"}}}, "then": {"required": ["error"], "properties": {"error": {"properties": {"code": {"const": "OUTCOME_UNKNOWN"}}}}}}
+        ]
       },
-      "ErrorCode": {
-        "type": "string",
-        "enum": ["INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "CONFLICT", "CAPABILITY_UNSUPPORTED", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED", "OUTCOME_UNKNOWN"]
-      },
+      "ErrorCode": {"type": "string", "enum": ["INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "CONFLICT", "CAPABILITY_UNSUPPORTED", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED", "OUTCOME_UNKNOWN", "EXECUTION_FAILED"]},
       "Error": {
-        "type": "object",
-        "required": ["code", "message"],
-        "additionalProperties": false,
-        "properties": {
-          "code": {"$ref": "#/components/schemas/ErrorCode"},
-          "message": {"type": "string"},
-          "requestId": {"type": "string"},
-          "operationId": {"type": "string"}
-        }
+        "type": "object", "required": ["code", "message", "requestId"], "additionalProperties": false,
+        "properties": {"code": {"$ref": "#/components/schemas/ErrorCode"}, "message": {"type": "string"}, "requestId": {"type": "string", "minLength": 1}, "sandboxId": {"$ref": "#/components/schemas/ResourceId"}, "operationId": {"$ref": "#/components/schemas/ResourceId"}}
       },
-      "ErrorEnvelope": {
-        "type": "object",
-        "required": ["error"],
-        "additionalProperties": false,
-        "properties": {"error": {"$ref": "#/components/schemas/Error"}}
-      }
+      "ErrorEnvelope": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"$ref": "#/components/schemas/Error"}}}
     }
   }
 }

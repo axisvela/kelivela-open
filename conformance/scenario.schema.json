@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "required": ["protocolVersion", "actors", "scenarios"], "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {"const": "0.1.0"},
+    "actors": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/Alias"}},
+    "scenarios": {"type": "array", "minItems": 6, "items": {"$ref": "#/$defs/Scenario"}}
+  },
+  "$defs": {
+    "Alias": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"},
+    "Scenario": {
+      "type": "object", "required": ["id", "actor", "steps", "finally"], "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/Alias"}, "actor": {"$ref": "#/$defs/Alias"},
+        "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Step"}},
+        "finally": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Step"}}
+      }
+    },
+    "Expect": {
+      "type": "object", "required": ["statuses"], "additionalProperties": false,
+      "properties": {
+        "statuses": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 200, "maximum": 599}},
+        "state": {"anyOf": [{"$ref": "urn:kelivela:contract#/components/schemas/SandboxState"}, {"$ref": "urn:kelivela:contract#/components/schemas/OperationState"}]},
+        "errorCode": {"$ref": "urn:kelivela:contract#/components/schemas/ErrorCode"},
+        "exitCode": {"type": "integer"}, "sameAs": {"$ref": "#/$defs/Alias"},
+        "paths": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "contentBase64": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"required": ["errorCode"]}, "then": {"properties": {"statuses": {"items": {"minimum": 400}}}, "not": {"anyOf": [{"required": ["state"]}, {"required": ["exitCode"]}, {"required": ["sameAs"]}]}}, "else": {"properties": {"statuses": {"items": {"maximum": 299}}}}}
+      ]
+    },
+    "Step": {
+      "type": "object", "required": ["op", "expect"], "additionalProperties": false,
+      "properties": {
+        "op": {"enum": ["createSandbox", "getSandbox", "attachSandbox", "closeSandbox", "readFile", "writeFile", "listEntries", "deleteFile", "submitOperation", "getOperation", "cancelOperation", "waitSandbox", "waitOperation"]},
+        "actor": {"$ref": "#/$defs/Alias"}, "saveAs": {"$ref": "#/$defs/Alias"},
+        "sandbox": {"$ref": "#/$defs/Alias"}, "operation": {"$ref": "#/$defs/Alias"},
+        "key": {"type": "string", "minLength": 1, "maxLength": 128},
+        "path": {"type": "string", "maxLength": 4096}, "recursive": {"type": "boolean"},
+        "request": {"type": "object"}, "ifBound": {"const": true}, "expect": {"$ref": "#/$defs/Expect"},
+        "wait": {
+          "type": "object", "required": ["timeoutMs", "pollIntervalMs"], "additionalProperties": false,
+          "properties": {"timeoutMs": {"type": "integer", "minimum": 1, "maximum": 60000}, "pollIntervalMs": {"type": "integer", "minimum": 1, "maximum": 1000}}
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"op": {"const": "createSandbox"}}}, "then": {"required": ["key", "request", "saveAs"]}},
+        {"if": {"properties": {"op": {"enum": ["getSandbox", "attachSandbox", "closeSandbox", "readFile", "writeFile", "listEntries", "deleteFile", "submitOperation", "waitSandbox"]}}}, "then": {"required": ["sandbox"]}},
+        {"if": {"properties": {"op": {"enum": ["getOperation", "waitOperation", "cancelOperation"]}}}, "then": {"required": ["operation"]}},
+        {"if": {"properties": {"op": {"enum": ["submitOperation", "closeSandbox", "cancelOperation"]}}}, "then": {"required": ["key"]}},
+        {"if": {"properties": {"op": {"enum": ["readFile", "writeFile", "deleteFile"]}}}, "then": {"required": ["path"]}},
+        {"if": {"properties": {"op": {"enum": ["writeFile", "submitOperation"]}}}, "then": {"required": ["request"]}},
+        {"if": {"properties": {"op": {"enum": ["waitSandbox", "waitOperation"]}}}, "then": {"required": ["wait"], "properties": {"expect": {"required": ["state"]}}}, "else": {"not": {"required": ["wait"]}}}
+      ]
+    }
+  }
+}

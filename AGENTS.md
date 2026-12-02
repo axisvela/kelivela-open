@@ -24,9 +24,13 @@ artifacts exist.
 
 ## Validation
 
-Current CI checks repository metadata and documentation structure only. Add
-contract conformance, API snapshot, parity, and isolated package-consumer checks
-with each new artifact.
+Install the development-only tools with
+`python -m pip install -r scripts/requirements-validation.txt`.
+Run `python -m unittest discover -s scripts -p "test_*.py" -v` and
+`python scripts/check_contract.py`. These check standard OpenAPI, JSON Schema,
+project safety rules, scenario bindings, and payload vectors, not a running
+service. Add runtime conformance and isolated package-consumer checks with each
+new artifact.
 
 ## Git Identity
 
