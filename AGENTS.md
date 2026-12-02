@@ -1,0 +1,35 @@
+# AGENTS.md
+
+Guidance for coding agents working in KELIVELA Open.
+
+## Status
+
+Bootstrap only. There is no published contract, SDK, conformance runner, or
+example. Do not invent language build commands before the corresponding
+artifacts exist.
+
+## Repository Rules
+
+- Keep the public contract provider-neutral and independent of this repository's
+  service implementation.
+- Do not import AGPL service code, private enterprise code, or provider SDKs into
+  public SDKs.
+- Do not add a language SDK without a named consumer and a verified packaged
+  artifact.
+- Treat protocol, SDK, examples, and production support as separate claims.
+- Preserve Apache-2.0 notices and all third-party license obligations.
+- Do not put credentials, tenant data, or private endpoints in examples.
+- A disconnection or timeout is not proof that a remote command stopped.
+- Client-side filtering is not an authorization boundary.
+
+## Validation
+
+Current CI checks repository metadata and documentation structure only. Add
+contract conformance, API snapshot, parity, and isolated package-consumer checks
+with each new artifact.
+
+## Git Identity
+
+Use `hanhuiwen <hanhuiwen@axisvela.com>` for release tags and commits when the
+user has not specified another identity. Apply it per command; do not change the
+global Git configuration.
