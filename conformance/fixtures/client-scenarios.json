@@ -1,0 +1,56 @@
+{
+  "protocolVersion": "0.1.0-draft",
+  "scenarios": [
+    {
+      "id": "sandbox-files-round-trip",
+      "steps": [
+        {"op": "createSandbox", "capabilities": ["files.read", "files.write"], "expect": "ready"},
+        {"op": "writeFile", "path": "note.txt", "contentBase64": "aGVsbG8=", "expect": "ok"},
+        {"op": "readFile", "path": "note.txt", "contentBase64": "aGVsbG8=", "expect": "ok"},
+        {"op": "listEntries", "path": "", "paths": ["note.txt"], "expect": "ok"},
+        {"op": "deleteFile", "path": "note.txt", "expect": "ok"},
+        {"op": "readFile", "path": "note.txt", "expectError": "NOT_FOUND"}
+      ]
+    },
+    {
+      "id": "sandbox-command-run",
+      "steps": [
+        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
+        {"op": "submitOperation", "argv": ["echo", "ok"], "expect": "accepted"},
+        {"op": "getOperation", "expectState": "succeeded", "exitCode": 0}
+      ]
+    },
+    {
+      "id": "idempotent-command-replay",
+      "steps": [
+        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
+        {"op": "submitOperation", "key": "same-command", "argv": ["echo", "one"], "expect": "accepted"},
+        {"op": "submitOperation", "key": "same-command", "argv": ["echo", "one"], "expect": "sameOperationId"}
+      ]
+    },
+    {
+      "id": "cross-sandbox-idempotency-conflict",
+      "steps": [
+        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
+        {"op": "createSandbox", "capabilities": ["commands.execute"], "expect": "ready"},
+        {"op": "submitOperation", "target": "first", "key": "shared-key", "argv": ["echo", "one"], "expect": "accepted"},
+        {"op": "submitOperation", "target": "second", "key": "shared-key", "argv": ["echo", "one"], "expectError": "CONFLICT"}
+      ]
+    },
+    {
+      "id": "missing-execute-capability",
+      "steps": [
+        {"op": "createSandbox", "capabilities": ["files.read"], "expect": "ready"},
+        {"op": "submitOperation", "argv": ["echo", "denied"], "expectError": "PERMISSION_DENIED"}
+      ]
+    },
+    {
+      "id": "path-escape-rejected",
+      "steps": [
+        {"op": "createSandbox", "capabilities": ["files.read", "files.write"], "expect": "ready"},
+        {"op": "writeFile", "path": "../escape", "contentBase64": "eA==", "expectError": "INVALID_ARGUMENT"},
+        {"op": "readFile", "path": "/absolute", "expectError": "INVALID_ARGUMENT"}
+      ]
+    }
+  ]
+}

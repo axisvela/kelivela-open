@@ -1,0 +1,355 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "KELIVELA Sandbox API",
+    "version": "0.1.0-draft",
+    "description": "Draft provider-neutral remote sandbox lifecycle and execution contract. Not a published stable API."
+  },
+  "servers": [
+    {"url": "https://sandbox.example.com", "description": "Placeholder; deployment selects the real endpoint."}
+  ],
+  "security": [{"bearerAuth": []}],
+  "paths": {
+    "/sandbox/v1/info": {
+      "get": {
+        "operationId": "getInfo",
+        "summary": "Return protocol version and service capabilities.",
+        "security": [],
+        "responses": {
+          "200": {"description": "Service information.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Info"}}}}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes": {
+      "post": {
+        "operationId": "createSandbox",
+        "summary": "Create a sandbox from an approved template.",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateSandboxRequest"}}}},
+        "responses": {
+          "201": {"description": "Created or idempotently replayed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "422": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes/{sandboxId}": {
+      "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
+      "get": {
+        "operationId": "getSandbox",
+        "summary": "Return sandbox state and limits.",
+        "responses": {
+          "200": {"description": "Sandbox state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes/{sandboxId}/attach": {
+      "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
+      "post": {
+        "operationId": "attachSandbox",
+        "summary": "Bind the authenticated caller to an existing sandbox.",
+        "responses": {
+          "200": {"description": "Sandbox state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes/{sandboxId}/close": {
+      "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
+      "post": {
+        "operationId": "closeSandbox",
+        "summary": "Request destruction of a sandbox.",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "responses": {
+          "200": {"description": "Sandbox state after the operation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sandbox"}}}},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes/{sandboxId}/files": {
+      "parameters": [{"$ref": "#/components/parameters/SandboxId"}, {"$ref": "#/components/parameters/FilePath"}],
+      "get": {
+        "operationId": "readFile",
+        "summary": "Read a file by POSIX-relative path.",
+        "responses": {
+          "200": {"description": "File content.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FileContent"}}}},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "413": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      },
+      "put": {
+        "operationId": "writeFile",
+        "summary": "Write a file by POSIX-relative path.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WriteFileRequest"}}}},
+        "responses": {
+          "200": {"description": "File entry after write.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FileEntry"}}}},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "413": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteFile",
+        "summary": "Delete a file or directory.",
+        "parameters": [{"name": "recursive", "in": "query", "required": false, "schema": {"type": "boolean", "default": false}}],
+        "responses": {
+          "204": {"description": "Deleted."},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes/{sandboxId}/entries": {
+      "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
+      "get": {
+        "operationId": "listEntries",
+        "summary": "List direct children of a POSIX-relative directory.",
+        "parameters": [{"name": "path", "in": "query", "required": false, "schema": {"type": "string", "default": ""}}],
+        "responses": {
+          "200": {"description": "Directory entries.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ListEntriesResponse"}}}},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/sandboxes/{sandboxId}/operations": {
+      "parameters": [{"$ref": "#/components/parameters/SandboxId"}],
+      "post": {
+        "operationId": "submitOperation",
+        "summary": "Submit a command operation.",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SubmitOperationRequest"}}}},
+        "responses": {
+          "202": {"description": "Accepted or idempotently replayed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "422": {"$ref": "#/components/responses/Error"},
+          "429": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/operations/{operationId}": {
+      "parameters": [{"$ref": "#/components/parameters/OperationId"}],
+      "get": {
+        "operationId": "getOperation",
+        "summary": "Return operation state and available result.",
+        "responses": {
+          "200": {"description": "Operation state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sandbox/v1/operations/{operationId}/cancel": {
+      "parameters": [{"$ref": "#/components/parameters/OperationId"}],
+      "post": {
+        "operationId": "cancelOperation",
+        "summary": "Request cancellation; does not itself prove the command stopped.",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "responses": {
+          "200": {"description": "Operation state after the request.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Operation"}}}},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "opaque"}
+    },
+    "parameters": {
+      "IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 256}},
+      "SandboxId": {"name": "sandboxId", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"}},
+      "OperationId": {"name": "operationId", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"}},
+      "FilePath": {"name": "path", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 4096}}
+    },
+    "responses": {
+      "Error": {"description": "Structured error.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+    },
+    "schemas": {
+      "Info": {
+        "type": "object",
+        "required": ["protocolVersion", "capabilities"],
+        "properties": {
+          "protocolVersion": {"type": "string"},
+          "capabilities": {"type": "array", "items": {"$ref": "#/components/schemas/Capability"}}
+        }
+      },
+      "Capability": {
+        "type": "string",
+        "enum": ["session.create", "session.attach", "session.close", "operations.get", "operations.cancel", "files.read", "files.write", "commands.execute"]
+      },
+      "CapabilityClaim": {
+        "type": "string",
+        "enum": ["session.create", "session.attach", "session.close", "operations.get", "operations.cancel", "files.read", "files.write", "commands.execute"]
+      },
+      "CreateSandboxRequest": {
+        "type": "object",
+        "required": ["templateId", "ttlSeconds", "capabilities"],
+        "additionalProperties": false,
+        "properties": {
+          "templateId": {"type": "string", "minLength": 1, "maxLength": 256},
+          "ttlSeconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+          "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/components/schemas/CapabilityClaim"}}
+        }
+      },
+      "SandboxState": {"type": "string", "enum": ["creating", "ready", "closing", "closed", "expired", "failed", "cleanup_unknown"]},
+      "Sandbox": {
+        "type": "object",
+        "required": ["id", "state", "createdAt", "expiresAt", "capabilities", "limits"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "state": {"$ref": "#/components/schemas/SandboxState"},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "expiresAt": {"type": "string", "format": "date-time"},
+          "capabilities": {"type": "array", "items": {"$ref": "#/components/schemas/Capability"}},
+          "limits": {"$ref": "#/components/schemas/Limits"},
+          "cleanupUnknown": {"type": "boolean", "default": false}
+        }
+      },
+      "Limits": {
+        "type": "object",
+        "required": ["maxFileBytes", "maxOutputBytes", "commandTimeoutMs"],
+        "additionalProperties": false,
+        "properties": {
+          "maxFileBytes": {"type": "integer", "minimum": 1},
+          "maxOutputBytes": {"type": "integer", "minimum": 1},
+          "commandTimeoutMs": {"type": "integer", "minimum": 1}
+        }
+      },
+      "FileEntry": {
+        "type": "object",
+        "required": ["path", "name", "isDir", "size"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string"},
+          "name": {"type": "string"},
+          "isDir": {"type": "boolean"},
+          "size": {"type": "integer", "minimum": 0},
+          "version": {"type": "string"}
+        }
+      },
+      "FileContent": {
+        "type": "object",
+        "required": ["path", "name", "size", "version", "contentBase64"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string"},
+          "name": {"type": "string"},
+          "size": {"type": "integer", "minimum": 0},
+          "version": {"type": "string"},
+          "contentBase64": {"type": "string", "contentEncoding": "base64"}
+        }
+      },
+      "WriteFileRequest": {
+        "type": "object",
+        "required": ["contentBase64"],
+        "additionalProperties": false,
+        "properties": {
+          "contentBase64": {"type": "string", "contentEncoding": "base64"},
+          "expectedVersion": {"type": "string"}
+        }
+      },
+      "ListEntriesResponse": {
+        "type": "object",
+        "required": ["entries"],
+        "additionalProperties": false,
+        "properties": {"entries": {"type": "array", "items": {"$ref": "#/components/schemas/FileEntry"}}}
+      },
+      "OperationState": {"type": "string", "enum": ["queued", "running", "cancel_requested", "succeeded", "failed", "canceled", "outcome_unknown"]},
+      "SubmitOperationRequest": {
+        "type": "object",
+        "required": ["kind", "argv"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"type": "string", "enum": ["command"]},
+          "argv": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"type": "string", "minLength": 1, "maxLength": 4096}},
+          "dir": {"type": "string", "maxLength": 4096},
+          "timeoutMs": {"type": "integer", "minimum": 1},
+          "maxOutputBytes": {"type": "integer", "minimum": 1}
+        }
+      },
+      "Operation": {
+        "type": "object",
+        "required": ["id", "sandboxId", "kind", "state", "revision", "createdAt", "updatedAt"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "sandboxId": {"type": "string"},
+          "kind": {"type": "string"},
+          "state": {"$ref": "#/components/schemas/OperationState"},
+          "revision": {"type": "integer", "minimum": 1},
+          "exitCode": {"type": "integer"},
+          "stdout": {"type": "string", "maxLength": 1048576},
+          "stderr": {"type": "string", "maxLength": 1048576},
+          "truncated": {"type": "boolean", "default": false},
+          "error": {"$ref": "#/components/schemas/Error"},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "updatedAt": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": ["INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "CONFLICT", "CAPABILITY_UNSUPPORTED", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED", "OUTCOME_UNKNOWN"]
+      },
+      "Error": {
+        "type": "object",
+        "required": ["code", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {"$ref": "#/components/schemas/ErrorCode"},
+          "message": {"type": "string"},
+          "requestId": {"type": "string"},
+          "operationId": {"type": "string"}
+        }
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": ["error"],
+        "additionalProperties": false,
+        "properties": {"error": {"$ref": "#/components/schemas/Error"}}
+      }
+    }
+  }
+}

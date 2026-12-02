@@ -9,9 +9,11 @@ consume this boundary without selecting or embedding a Sandbox provider.
 
 ## Status
 
-Bootstrap only. No contract, SDK, package, binary, or example is published.
-The repository is licensed under Apache-2.0. Its existence does not imply that
-the service is available or that any language is supported.
+Bootstrap only. A draft `/sandbox/v1` contract and shared client scenarios now
+exist under `contracts/` and `conformance/`; no stable published contract, SDK,
+package, binary, or example is available. The repository is licensed under
+Apache-2.0. Its existence does not imply that the service is available or that
+any language is supported.
 
 ## Planned Contents
 

@@ -26,3 +26,7 @@ jobs:
         run: |
           grep -q 'Apache License' LICENSE
           grep -q 'Version 2.0' LICENSE
+      - name: Test contract checker
+        run: python3 -m unittest scripts/test_check_contract.py -v
+      - name: Check draft contract
+        run: python3 scripts/check_contract.py
