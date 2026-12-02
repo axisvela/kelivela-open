@@ -10,7 +10,7 @@ consume this boundary without selecting or embedding a Sandbox provider.
 ## Status
 
 Bootstrap only. A draft `/sandbox/v1` contract, shared client scenarios, the
-tagged `sdk/go/v0.1.0` Go module, source Python, TypeScript, Java, C#, and Dart SDKs,
+tagged `sdk/go/v0.1.0` Go module, source Python, TypeScript, Java, C#, Dart, and PHP SDKs,
 and Python and Go conformance runners now exist. No stable published contract, binary, or
 additional supported language is available. The repository is licensed under Apache-2.0.
 Its existence does not imply that the service is available or that any language
@@ -29,6 +29,7 @@ is supported.
 (cd sdk/typescript && npm ci && npm test)
 (cd sdk/csharp && dotnet run --project Kelivela.Open.Tests -c Release)
 (cd sdk/dart && dart pub get && dart analyze lib && dart run test/client_test.dart)
+(cd sdk/php && php tests/client_test.php)
 (cd conformance/go && go test ./... && go vet ./... && go build ./...)
 python -m pip install -r scripts/requirements-validation.txt
 python -m unittest discover -s scripts -p "test_*.py" -v
