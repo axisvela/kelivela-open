@@ -10,9 +10,9 @@ consume this boundary without selecting or embedding a Sandbox provider.
 ## Status
 
 Bootstrap only. A draft `/sandbox/v1` contract, shared client scenarios, the
-tagged `sdk/go/v0.1.0` Go module, and Python and Go conformance runners now exist.
-No stable published contract, binary, or additional supported language is
-available. The repository is licensed under Apache-2.0.
+tagged `sdk/go/v0.1.0` Go module, a source Python SDK, and Python and Go
+conformance runners now exist. No stable published contract, binary, or
+additional supported language is available. The repository is licensed under Apache-2.0.
 Its existence does not imply that the service is available or that any language
 is supported.
 
@@ -25,6 +25,7 @@ is supported.
 ```sh
 (cd sdk/go && go test ./... && go vet ./... && go build ./...)
 (cd sdk/go && go doc -all . | diff -u api.txt -)
+(cd sdk/python && python -m unittest discover -s tests -v)
 (cd conformance/go && go test ./... && go vet ./... && go build ./...)
 python -m pip install -r scripts/requirements-validation.txt
 python -m unittest discover -s scripts -p "test_*.py" -v
