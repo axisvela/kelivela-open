@@ -39,3 +39,12 @@ jobs:
         run: python3 -m unittest scripts/test_check_contract.py -v
       - name: Check draft contract
         run: python3 scripts/check_contract.py
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.25.0"
+      - name: Test Go SDK
+        working-directory: sdk/go
+        run: |
+          go test ./... -count=1
+          go vet ./...
+          go build ./...

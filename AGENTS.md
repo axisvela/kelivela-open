@@ -4,9 +4,9 @@ Guidance for coding agents working in KELIVELA Open.
 
 ## Status
 
-Bootstrap only. There is no published contract, SDK, conformance runner, or
-example. Do not invent language build commands before the corresponding
-artifacts exist.
+Bootstrap only. A draft contract, conformance runner, and source Go SDK exist.
+No packaged SDK, binary, or supported language is published. Do not invent other
+language build commands before their artifacts exist.
 
 ## Repository Rules
 

@@ -9,11 +9,11 @@ consume this boundary without selecting or embedding a Sandbox provider.
 
 ## Status
 
-Bootstrap only. A draft `/sandbox/v1` contract and shared client scenarios now
-exist under `contracts/` and `conformance/`; no stable published contract, SDK,
-package, binary, or example is available. The repository is licensed under
-Apache-2.0. Its existence does not imply that the service is available or that
-any language is supported.
+Bootstrap only. A draft `/sandbox/v1` contract, shared client scenarios, and a
+first Go SDK now exist. No stable published contract, packaged SDK, binary, or
+supported language is available. The repository is licensed under Apache-2.0.
+Its existence does not imply that the service is available or that any language
+is supported.
 
 ## Contract Review
 
@@ -22,6 +22,7 @@ any language is supported.
 - [Scenario format and cleanup rules](conformance/README.md)
 
 ```sh
+(cd sdk/go && go test ./...)
 python -m pip install -r scripts/requirements-validation.txt
 python -m unittest discover -s scripts -p "test_*.py" -v
 python scripts/check_contract.py

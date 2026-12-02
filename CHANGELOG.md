@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the first Go SDK for the draft sandbox protocol, with fake-server tests.
 - Add `conformance/run.py` and a cross-repository CI job that runs the six
   shared client scenarios against the reference Core service.
 - Resolve the draft review: identity-scoped idempotency with target binding,
