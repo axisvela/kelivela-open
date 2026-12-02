@@ -1,8 +1,14 @@
 # Conformance
 
 Status: draft fixtures, 2026-12-02. The format is specified, statically
-validated, and exercised by `run.py` against the reference service in CI. No SDK
-or live provider is certified.
+validated, and exercised by the Python wire runner and the Go SDK runner against
+the reference service in CI. No live provider is certified.
+
+The Python runner validates exact HTTP success statuses and raw wire fields. The
+Go runner exercises the published SDK API and validates states, error codes,
+resource IDs, paths, content, and exit codes. Typed SDK success responses do not
+expose the HTTP status code, so exact success-status coverage remains in the
+Python runner.
 
 `fixtures/client-scenarios.json` describes provider-neutral behavior that any
 client and compatible service must agree on. It is intentionally small and does
@@ -24,6 +30,11 @@ Run the runner against a compatible service with:
 ```sh
 python3 conformance/run.py --base-url http://127.0.0.1:18080 \
   --actor alice=alice-token --actor bob=bob-token
+
+cd conformance/go
+go run . --base-url http://127.0.0.1:18080 \
+  --fixtures ../fixtures/client-scenarios.json \
+  --actor alice=alice-token,bob=bob-token
 ```
 
 Fault scenarios that require process crashes, network loss, provider failures,
