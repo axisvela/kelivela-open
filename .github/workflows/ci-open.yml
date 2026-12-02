@@ -69,6 +69,14 @@ jobs:
           npm init -y >/dev/null
           npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package"
           node -e 'const sdk = require("@axisvela/kelivela-open"); console.log(sdk.PROTOCOL_VERSION)'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Test Java SDK
+        working-directory: sdk/java
+        run: mvn -q test
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
