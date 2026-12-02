@@ -1,0 +1,50 @@
+# KELIVELA Open
+
+Public integration surface for KELIVELA, a unified remote Sandbox lifecycle and
+execution service.
+
+This repository is intended to own the authoritative provider-neutral protocol,
+client SDKs, examples, and conformance fixtures. Applications and language SDKs
+consume this boundary without selecting or embedding a Sandbox provider.
+
+## Status
+
+Bootstrap only. No contract, SDK, package, binary, example, or accepted license
+is published. The existence of this public repository does not imply that the
+service is available or that any language is supported.
+
+## Planned Contents
+
+```text
+contracts/     OpenAPI, schemas, stable errors, capability and state definitions
+sdk/           Thin language clients over the same protocol
+conformance/   Shared protocol vectors and safe test harness
+examples/      Consumer examples, not production support claims
+docs/          Public integration and compatibility guidance
+releases/      Approved binaries and manifests, when available
+```
+
+Provider adapters, credentials, service persistence, resource reconciliation,
+and enterprise deployment belong in the service repositories.
+
+## Repository Model
+
+| Repository | Scope | Current visibility |
+| --- | --- | --- |
+| [`kelivela-open`](https://github.com/axisvela/kelivela-open) | Contracts, SDKs, examples, conformance | Public |
+| [`kelivela`](https://github.com/axisvela/kelivela) | Base service and provider adapters | Private |
+| [`kelivela-ee`](https://github.com/axisvela/kelivela-ee) | Enterprise extensions and internal design | Private |
+
+## Boundaries
+
+- A Sandbox interface or remote endpoint does not by itself prove isolation.
+- Client-side tool filtering does not replace service-side authorization.
+- HTTP disconnection does not prove that a remote command stopped.
+- Provider-specific behavior must be declared or rejected, not silently ignored.
+- Public client packages must not depend on private service implementation code.
+
+## License
+
+No license has been selected. Do not distribute packages or accept external
+contributions until the licensing model, third-party notices, and provenance are
+reviewed.
