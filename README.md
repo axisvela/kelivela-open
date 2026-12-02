@@ -10,8 +10,8 @@ consume this boundary without selecting or embedding a Sandbox provider.
 ## Status
 
 Bootstrap only. A draft `/sandbox/v1` contract, shared client scenarios, the
-tagged `sdk/go/v0.1.0` Go module, source Python and TypeScript SDKs, and Python
-and Go conformance runners now exist. No stable published contract, binary, or
+tagged `sdk/go/v0.1.0` Go module, source Python, TypeScript, and Java SDKs, and
+Python and Go conformance runners now exist. No stable published contract, binary, or
 additional supported language is available. The repository is licensed under Apache-2.0.
 Its existence does not imply that the service is available or that any language
 is supported.

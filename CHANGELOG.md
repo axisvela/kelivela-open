@@ -13,6 +13,8 @@
   smoke coverage.
 - Add the TypeScript SDK with Node HTTP-server tests and packaged-consumer
   coverage.
+- Add the Java 21 SDK with a JDK HTTP client, Jackson JSON, and HTTP-server
+  tests.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.
