@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `conformance/run.py` and a cross-repository CI job that runs the six
+  shared client scenarios against the reference Core service.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.

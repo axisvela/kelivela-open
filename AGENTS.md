@@ -28,9 +28,10 @@ Install the development-only tools with
 `python -m pip install -r scripts/requirements-validation.txt`.
 Run `python -m unittest discover -s scripts -p "test_*.py" -v` and
 `python scripts/check_contract.py`. These check standard OpenAPI, JSON Schema,
-project safety rules, scenario bindings, and payload vectors, not a running
-service. Add runtime conformance and isolated package-consumer checks with each
-new artifact.
+project safety rules, scenario bindings, and payload vectors.
+`conformance/run.py` uses a running compatible service; it runs in
+`ci-conformance` against the reference Core service. Add isolated
+package-consumer checks with each artifact.
 
 ## Git Identity
 

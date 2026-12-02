@@ -1,7 +1,8 @@
 # Conformance
 
-Status: draft fixtures, 2026-12-02. The format is specified and statically
-validated; there is no network runner or certified service.
+Status: draft fixtures, 2026-12-02. The format is specified, statically
+validated, and exercised by `run.py` against the reference service in CI. No SDK
+or live provider is certified.
 
 `fixtures/client-scenarios.json` describes provider-neutral behavior that any
 client and compatible service must agree on. It is intentionally small and does
@@ -17,6 +18,13 @@ behavior.
 - Reusing an idempotency key for another sandbox or request must conflict.
 - A sandbox with commands unavailable must not execute a submitted command.
 - `outcome_unknown` is not treated as success, cancellation, or cleanup.
+
+Run the runner against a compatible service with:
+
+```sh
+python3 conformance/run.py --base-url http://127.0.0.1:18080 \
+  --actor alice=alice-token --actor bob=bob-token
+```
 
 Fault scenarios that require process crashes, network loss, provider failures,
 or durable re-open are not represented as client-only scenarios. They belong in
