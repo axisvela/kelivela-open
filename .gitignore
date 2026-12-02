@@ -13,3 +13,4 @@ bin/
 .env.*
 sdk/csharp/**/obj/
 sdk/csharp/**/bin/
+sdk/dart/.dart_tool/

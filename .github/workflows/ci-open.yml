@@ -83,6 +83,15 @@ jobs:
       - name: Test C# SDK
         working-directory: sdk/csharp
         run: dotnet run --project Kelivela.Open.Tests -c Release
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Test Dart SDK
+        working-directory: sdk/dart
+        run: |
+          dart pub get
+          dart analyze lib
+          dart run test/client_test.dart
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
