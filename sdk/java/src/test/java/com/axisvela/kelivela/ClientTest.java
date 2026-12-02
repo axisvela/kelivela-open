@@ -74,40 +74,51 @@ final class ClientTest {
 
     private void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        if (path.equals("/sandbox/v1/info")) return send(exchange, 200, "{\"protocolVersion\":\"0.1.0\"}");
+        if (path.equals("/sandbox/v1/info")) send(exchange, 200, "{\"protocolVersion\":\"0.1.0\"}");
+        return;
         if (!("Bearer " + TOKEN).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
-            return send(exchange, 401, "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"missing\"}}");
+            send(exchange, 401, "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"missing\"}}");
+        return;
         }
         if (path.equals("/sandbox/v1/sandboxes") && exchange.getRequestMethod().equals("POST")) {
             ready = false;
-            return send(exchange, 202, "{\"id\":\"sbx-1\",\"state\":\"creating\",\"revision\":1}");
+            send(exchange, 202, "{\"id\":\"sbx-1\",\"state\":\"creating\",\"revision\":1}");
+        return;
         }
         if (path.equals("/sandbox/v1/sandboxes/sbx-1") && exchange.getRequestMethod().equals("GET")) {
-            if (closed) return send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"closed\",\"revision\":3}");
+            if (closed) send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"closed\",\"revision\":3}");
+        return;
             if (!ready) {
                 ready = true;
-                return send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"ready\",\"revision\":2}");
+                send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"ready\",\"revision\":2}");
+        return;
             }
-            return send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"ready\",\"revision\":2}");
+            send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"ready\",\"revision\":2}");
+        return;
         }
-        if (path.endsWith("/attach")) return send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"ready\"}");
+        if (path.endsWith("/attach")) send(exchange, 200, "{\"id\":\"sbx-1\",\"state\":\"ready\"}");
+        return;
         if (path.endsWith("/close")) {
             closed = true;
-            return send(exchange, 202, "{\"id\":\"sbx-1\",\"state\":\"closed\",\"revision\":3}");
+            send(exchange, 202, "{\"id\":\"sbx-1\",\"state\":\"closed\",\"revision\":3}");
+        return;
         }
         if (path.endsWith("/files")) {
             String target = exchange.getRequestURI().getQuery().replace("path=", "");
             if (exchange.getRequestMethod().equals("PUT")) {
                 String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 files.put(target, Base64.getDecoder().decode(body.replaceAll(".*\"contentBase64\":\"([^\"]+)\".*", "$1")));
-                return send(exchange, 200, "{\"path\":\"" + target + "\",\"name\":\"" + target + "\",\"size\":5}");
+                send(exchange, 200, "{\"path\":\"" + target + "\",\"name\":\"" + target + "\",\"size\":5}");
+        return;
             }
             if (exchange.getRequestMethod().equals("DELETE")) {
                 files.remove(target);
-                return send(exchange, 204, "");
+                send(exchange, 204, "");
+        return;
             }
             byte[] data = files.get(target);
-            if (data == null) return send(exchange, 404, "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"missing\"}}");
+            if (data == null) send(exchange, 404, "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"missing\"}}");
+        return;
             return send(exchange, 200, "{\"path\":\"" + target + "\",\"name\":\"" + target
                 + "\",\"size\":" + data.length + ",\"contentBase64\":\""
                 + Base64.getEncoder().encodeToString(data) + "\"}");
@@ -117,16 +128,20 @@ final class ClientTest {
             files.keySet().forEach(name -> entries.append(entries.length() == 0 ? "" : ",")
                 .append("{\"path\":\"").append(name).append("\",\"name\":\"").append(name)
                 .append("\",\"size\":5}"));
-            return send(exchange, 200, "{\"entries\":[" + entries + "]}");
+            send(exchange, 200, "{\"entries\":[" + entries + "]}");
+        return;
         }
         if (path.endsWith("/operations")) {
-            return send(exchange, 202, "{\"id\":\"op-1\",\"sandboxId\":\"sbx-1\",\"kind\":\"command\",\"state\":\"queued\"}");
+            send(exchange, 202, "{\"id\":\"op-1\",\"sandboxId\":\"sbx-1\",\"kind\":\"command\",\"state\":\"queued\"}");
+        return;
         }
         if (path.endsWith("/cancel")) {
-            return send(exchange, 202, "{\"id\":\"op-1\",\"sandboxId\":\"sbx-1\",\"kind\":\"command\",\"state\":\"canceled\"}");
+            send(exchange, 202, "{\"id\":\"op-1\",\"sandboxId\":\"sbx-1\",\"kind\":\"command\",\"state\":\"canceled\"}");
+        return;
         }
         if (path.startsWith("/sandbox/v1/operations/")) {
-            return send(exchange, 200, "{\"id\":\"op-1\",\"sandboxId\":\"sbx-1\",\"kind\":\"command\",\"state\":\"succeeded\",\"exitCode\":0}");
+            send(exchange, 200, "{\"id\":\"op-1\",\"sandboxId\":\"sbx-1\",\"kind\":\"command\",\"state\":\"succeeded\",\"exitCode\":0}");
+        return;
         }
         send(exchange, 404, "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"route\"}}");
     }
