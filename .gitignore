@@ -11,3 +11,5 @@ bin/
 *.log
 .env
 .env.*
+sdk/csharp/**/obj/
+sdk/csharp/**/bin/
