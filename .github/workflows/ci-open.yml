@@ -160,6 +160,11 @@ jobs:
       - name: Test Erlang SDK
         working-directory: sdk/erlang
         run: erlc -o . src/kelivela_open.erl
+      - name: Test Perl SDK
+        working-directory: sdk/perl
+        run: |
+          perl -c lib/KelivelaOpen.pm
+          perl tests/client_test.pl
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
