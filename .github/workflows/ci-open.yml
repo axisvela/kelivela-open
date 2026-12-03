@@ -124,6 +124,14 @@ jobs:
       - name: Test Ruby SDK
         working-directory: sdk/ruby
         run: ruby tests/client_test.rb
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.13"
+      - name: Test Julia SDK
+        working-directory: sdk/julia
+        run: |
+          julia --project=. -e 'using Pkg; Pkg.instantiate()'
+          julia --project=. test/client_test.jl
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
