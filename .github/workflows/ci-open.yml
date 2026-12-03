@@ -178,7 +178,7 @@ jobs:
           echo "$PWD/v" >> "$GITHUB_PATH"
       - name: Test V SDK
         working-directory: sdk/v
-        run: v -shared -o kelivela.so .
+        run: v -shared -o kelivela.so ./kelivela
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
