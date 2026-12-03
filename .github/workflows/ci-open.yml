@@ -147,6 +147,13 @@ jobs:
       - name: Test Swift SDK
         working-directory: sdk/swift
         run: swift test
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20.4"
+      - name: Test Elixir SDK
+        working-directory: sdk/elixir
+        run: elixir test/client_test.exs
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
