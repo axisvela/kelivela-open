@@ -132,6 +132,9 @@ jobs:
         run: |
           julia --project=. -e 'using Pkg; Pkg.instantiate()'
           julia --project=. test/client_test.jl
+      - name: Test Octave SDK
+        working-directory: sdk/octave
+        run: octave-cli --no-gui --quiet --eval "test_client"
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
