@@ -114,6 +114,10 @@ jobs:
         run: |
           Rscript -e "install.packages(c('jsonlite','curl'), repos='https://cloud.r-project.org')"
           Rscript --vanilla test_client.R
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test Rust SDK
+        working-directory: sdk/rust
+        run: cargo test --offline
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
