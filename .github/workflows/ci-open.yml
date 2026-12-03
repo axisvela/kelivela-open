@@ -171,6 +171,14 @@ jobs:
       - name: Test Nim SDK
         working-directory: sdk/nim
         run: nim r --hints:off test_client.nim
+      - name: Install V
+        run: |
+          curl -L -o v_linux.zip https://github.com/vlang/v/releases/download/0.5.2/v_linux.zip
+          unzip -q v_linux.zip
+          echo "$PWD/v" >> "$GITHUB_PATH"
+      - name: Test V SDK
+        working-directory: sdk/v
+        run: v -shared -o kelivela.so .
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.25.0"
