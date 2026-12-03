@@ -19,6 +19,7 @@
 - Add the Dart SDK with an HTTP-server self-test.
 - Add the PHP SDK with an injectable transport and self-test.
 - Add the PowerShell SDK module over the sandbox HTTP API.
+- Add the R SDK with an injectable transport and self-test.
 - Resolve the draft review: identity-scoped idempotency with target binding,
   immutable templates and mandatory controls, asynchronous lifecycle, stop
   evidence, bounded file/output semantics, and explicit HTTP errors.
